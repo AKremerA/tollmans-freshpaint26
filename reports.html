@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Report — Tollman's × Freshpaint '26</title>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Assistant', Arial, sans-serif;
+      direction: rtl;
+      background: #f4f4f4;
+      color: #1a1a1a;
+    }
+
+    /* ── Header ── */
+    .top-bar {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .top-bar h1 { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+    .top-bar span { font-size: 13px; color: #aaa; }
+
+    /* ── Stats ── */
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      padding: 24px 32px 0;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 6px;
+      padding: 20px 28px;
+      flex: 1;
+      min-width: 160px;
+      border-right: 4px solid #1a1a1a;
+    }
+    .stat-card.green  { border-color: #2e7d32; }
+    .stat-card.orange { border-color: #e65100; }
+    .stat-card.blue   { border-color: #1565c0; }
+    .stat-label { font-size: 12px; color: #888; font-weight: 600; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+    .stat-value { font-size: 32px; font-weight: 800; }
+    .stat-sub   { font-size: 12px; color: #aaa; margin-top: 2px; }
+
+    /* ── Filters ── */
+    .filters-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 32px;
+      flex-wrap: wrap;
+    }
+    .filters-bar select, .filters-bar input {
+      padding: 9px 14px;
+      border: 1px solid #ddd;
+      background: #fff;
+      font-family: 'Assistant', Arial, sans-serif;
+      font-size: 14px;
+      direction: rtl;
+      border-radius: 4px;
+      outline: none;
+    }
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 4px;
+      font-family: 'Assistant', Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-dark  { background: #1a1a1a; color: #fff; }
+    .btn-light { background: #fff; color: #333; border: 1px solid #ccc; }
+    .btn-green { background: #2e7d32; color: #fff; }
+
+    /* ── Table ── */
+    .table-wrap {
+      margin: 0 32px 32px;
+      background: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 14px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid #f0f0f0; }
+    tbody tr:hover { background: #fafafa; }
+    tbody tr:last-child { border-bottom: none; }
+    td {
+      padding: 13px 16px;
+      font-size: 14px;
+      color: #333;
+    }
+    td.mono { font-family: monospace; font-size: 13px; color: #888; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-active   { background: #e8f5e9; color: #2e7d32; }
+    .badge-cancelled { background: #ffebee; color: #c62828; }
+    .badge-pending  { background: #fff8e1; color: #e65100; }
+
+    .slot-tag {
+      display: inline-block;
+      background: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #333;
+      direction: ltr;
+    }
+
+    .action-btn {
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: 'Assistant', Arial, sans-serif;
+      color: #666;
+    }
+    .action-btn:hover { background: #f5f5f5; }
+    .action-btn.danger { color: #c62828; border-color: #ffcdd2; }
+    .action-btn.danger:hover { background: #ffebee; }
+
+    /* ── Slots grid ── */
+    .section-title {
+      padding: 24px 32px 12px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      padding: 0 32px 32px;
+    }
+    .slot-card {
+      background: #fff;
+      border-radius: 6px;
+      padding: 14px 16px;
+      border-right: 4px solid #2e7d32;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .slot-card.booked  { border-color: #c62828; }
+    .slot-card .sc-day { font-size: 13px; font-weight: 700; color: #555; margin-bottom: 4px; }
+    .slot-card .sc-time { font-size: 15px; font-weight: 700; direction: ltr; display: inline-block; }
+    .slot-card .sc-status {
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .slot-card.booked .sc-status { color: #c62828; }
+    .slot-card:not(.booked) .sc-status { color: #2e7d32; }
+    .slot-card .sc-name { font-size: 12px; color: #888; margin-top: 2px; }
+
+    /* ── Demo note ── */
+    .demo-note {
+      margin: 20px 32px 0;
+      background: #fff8e1;
+      border: 1px solid #ffc107;
+      border-radius: 6px;
+      padding: 14px 20px;
+      font-size: 14px;
+      color: #856404;
+      font-weight: 600;
+    }
+    @media (max-width: 700px) {
+      body { padding: 16px 12px; font-size: 14px; }
+      h1 { font-size: 20px; }
+      table { font-size: 12px; }
+      th, td { padding: 6px 4px; }
+      .controls { flex-direction: column; gap: 8px; }
+      .controls input, .controls select, .controls button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>TOLLMAN'S × FRESHPAINT '26 — Collector Tour Booking Report</h1>
+  <span id="topStatus">טוען נתונים...</span>
+</div>
+
+<div class="demo-note" id="demoNote" style="display:none;">
+  ⚠️ &nbsp;לא ניתן לטעון נתונים מהשרת. בדוק שה-BACKEND_URL מוגדר נכון.
+</div>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-card green">
+    <div class="stat-label">הזמנות פעילות</div>
+    <div class="stat-value" id="statActive">4</div>
+    <div class="stat-sub">מתוך 31 סלוטים</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">סלוטים פנויים</div>
+    <div class="stat-value" id="statFree">27</div>
+    <div class="stat-sub">27 / 31</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">הכנסה עד כה</div>
+    <div class="stat-value" id="statRevenue">1,758</div>
+    <div class="stat-sub">₪ (לא כולל ביטולים)</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-label">כרטיסי כניסה</div>
+    <div class="stat-value" id="statTickets">10</div>
+    <div class="stat-sub">סה"כ נמכרו</div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filters-bar">
+  <select id="filterDay" onchange="renderTable()">
+    <option value="">כל הימים</option>
+    <option>רביעי 24.6</option>
+    <option>חמישי 25.6</option>
+    <option>שישי 26.6</option>
+    <option>שבת 27.6</option>
+    <option>ראשון 28.6</option>
+    <option>שני 29.6</option>
+  </select>
+  <select id="filterStatus" onchange="renderTable()">
+    <option value="">כל הסטטוסים</option>
+    <option value="פעיל">פעיל</option>
+    <option value="בוטל">בוטל</option>
+  </select>
+  <input type="text" id="searchInput" placeholder="חיפוש לפי שם / מייל..." oninput="renderTable()" style="flex:1; min-width:180px;" />
+  <button class="btn btn-green" onclick="exportCSV()">⬇ ייצוא Excel / CSV</button>
+  <button class="btn btn-light" onclick="window.print()">🖨 הדפסה</button>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>מזהה</th>
+        <th>תאריך הזמנה</th>
+        <th>סלוט</th>
+        <th>שם</th>
+        <th>טלפון</th>
+        <th>מייל</th>
+        <th>כרטיסים</th>
+        <th>סכום ₪</th>
+        <th>סטטוס</th>
+        <th>פעולות</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<!-- Slots availability -->
+<div class="section-title">מפת זמינות סלוטים</div>
+<div class="slots-grid" id="slotsGrid"></div>
+
+<script>
+  // ── Backend URL ────────────────────────────────────────────
+  const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzPL9eHpo_Mj5z_vtV6nvd3ejYRSLytL-pOs9pG4VcR1c9Zpl-F6hIkoT6MznNuD0i8aA/exec';
+
+  let bookings = [];
+
+  const ALL_SLOTS = [
+    { day:'רביעי 24.6',  times:['15:00–16:30','16:00–17:30','17:00–18:30','18:00–19:30','19:00–20:30'] },
+    { day:'חמישי 25.6',  times:['15:00–16:30','16:00–17:30','17:00–18:30','18:00–19:30','19:00–20:30'] },
+    { day:'שישי 26.6',   times:['10:00–11:30','11:00–12:30','12:00–13:30','13:00–14:30','14:00–15:30'] },
+    { day:'שבת 27.6',    times:['10:00–11:30','11:00–12:30','12:00–13:30','13:00–14:30','14:00–15:30','15:00–16:30'] },
+    { day:'ראשון 28.6',  times:['15:00–16:30','16:00–17:30','17:00–18:30','18:00–19:30','19:00–20:30'] },
+    { day:'שני 29.6',    times:['15:00–16:30','16:00–17:30','17:00–18:30','18:00–19:30','19:00–20:30'] },
+  ];
+
+  // ── Render table ────────────────────────────────────────────
+  function renderTable() {
+    const dayFilter    = document.getElementById('filterDay').value;
+    const statusFilter = document.getElementById('filterStatus').value;
+    const search       = document.getElementById('searchInput').value.toLowerCase();
+
+    const filtered = bookings.filter(b => {
+      if (dayFilter    && !b.slot.startsWith(dayFilter)) return false;
+      if (statusFilter && b.status !== statusFilter)     return false;
+      if (search && !b.name.includes(search) && !b.email.includes(search)) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('tableBody');
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:32px;color:#aaa;">אין הזמנות התואמות את הסינון</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(b => `
+      <tr>
+        <td class="mono">${b.id}</td>
+        <td>${b.date}</td>
+        <td><span class="slot-tag">${b.slot}</span></td>
+        <td><strong>${b.name}</strong></td>
+        <td>${b.phone}</td>
+        <td style="color:#555;">${b.email}</td>
+        <td style="text-align:center;">${b.tickets}</td>
+        <td style="font-weight:700;">${b.amount.toLocaleString()} ₪</td>
+        <td><span class="badge ${b.status === 'פעיל' ? 'badge-active' : 'badge-cancelled'}">${b.status}</span></td>
+        <td>
+          ${b.status === 'פעיל'
+            ? `<button class="action-btn danger" onclick="cancelBooking('${b.id}')">ביטול</button>`
+            : `<button class="action-btn" onclick="reinstateBooking('${b.id}')">שחזר</button>`}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Stats ──────────────────────────────────────────────────
+  function updateStats() {
+    const active   = bookings.filter(b => b.status === 'פעיל');
+    const revenue  = active.reduce((s, b) => s + b.amount, 0);
+    const tickets  = active.reduce((s, b) => s + b.tickets, 0);
+    document.getElementById('statActive').textContent  = active.length;
+    document.getElementById('statFree').textContent    = 31 - active.length;
+    document.getElementById('statRevenue').textContent = revenue.toLocaleString();
+    document.getElementById('statTickets').textContent = tickets;
+  }
+
+  // ── Slots grid ─────────────────────────────────────────────
+  function renderSlots() {
+    const bookedSlotKeys = new Set(
+      bookings.filter(b => b.status === 'פעיל').map(b => b.slot)
+    );
+    const bookedNames = {};
+    bookings.filter(b => b.status === 'פעיל').forEach(b => { bookedNames[b.slot] = b.name; });
+
+    const grid = document.getElementById('slotsGrid');
+    grid.innerHTML = ALL_SLOTS.flatMap(({ day, times }) =>
+      times.map(t => {
+        const key    = `${day} | ${t}`;
+        const booked = bookedSlotKeys.has(key);
+        return `
+          <div class="slot-card ${booked ? 'booked' : ''}">
+            <div class="sc-day">${day}</div>
+            <div class="sc-time">${t}</div>
+            <div class="sc-status">${booked ? '● תפוס' : '● פנוי'}</div>
+            ${booked ? `<div class="sc-name">${bookedNames[key]}</div>` : ''}
+          </div>`;
+      })
+    ).join('');
+  }
+
+  // ── Export CSV ─────────────────────────────────────────────
+  function exportCSV() {
+    const header = ['מזהה','תאריך הזמנה','סלוט','שם','טלפון','מייל','כרטיסים','סכום','סטטוס'];
+    const rows   = bookings.map(b =>
+      [b.id, b.date, b.slot, b.name, b.phone, b.email, b.tickets, b.amount, b.status]
+        .map(v => `"${v}"`).join(',')
+    );
+    const csv  = '﻿' + [header.join(','), ...rows].join('\n'); // BOM for Excel Hebrew
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a'); a.href = url;
+    a.download = `siyurim-yirid-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ── Cancel booking via real backend ───────────────────────
+  async function cancelBooking(id) {
+    if (!confirm('לבטל הזמנה ' + id + '?')) return;
+    try {
+      const res  = await fetch(BACKEND_URL + '?action=cancel&bookingId=' + encodeURIComponent(id));
+      const data = await res.json();
+      if (data.success) { await loadData(); }
+      else { alert('שגיאה בביטול: ' + (data.error || 'unknown')); }
+    } catch(err) {
+      // fallback – update locally
+      const b = bookings.find(x => x.id === id);
+      if (b) { b.status = 'בוטל'; updateStats(); renderTable(); renderSlots(); }
+    }
+  }
+  function reinstateBooking(id) {
+    const b = bookings.find(x => x.id === id);
+    if (b) { b.status = 'פעיל'; updateStats(); renderTable(); renderSlots(); }
+  }
+
+  // ── Load from backend ──────────────────────────────────────
+  async function loadData() {
+    try {
+      const res  = await fetch(BACKEND_URL + '?action=report');
+      const data = await res.json();
+      if (data.success) {
+        bookings = data.bookings;
+        const ts = new Date().toLocaleTimeString('he-IL');
+        document.getElementById('topStatus').textContent = 'עודכן: ' + ts;
+        document.getElementById('demoNote').style.display = 'none';
+      } else {
+        throw new Error(data.error);
+      }
+    } catch(err) {
+      console.error('Backend error:', err);
+      document.getElementById('topStatus').textContent = 'שגיאה בטעינה';
+      document.getElementById('demoNote').style.display = 'block';
+    }
+    updateStats();
+    renderTable();
+    renderSlots();
+  }
+
+  // ── Init ───────────────────────────────────────────────────
+  loadData();
+</script>
+</body>
+</html>
